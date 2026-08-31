@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ecliptic Projection Engine | Sovereign Multi-Window Console</title>
+  <style>
+    :root {
+        --bg-deep: #05070c;
+        --bg-panel: #0b0f19;
+        --border: #1e293b;
+        --accent-blue: #3b82f6;
+        --accent-green: #10b981;
+        --text-main: #f3f4f6;
+        --text-muted: #64748b;
+        /* Hex to RGB helper variable to allow fine-tuned transparent borders/glows */
+        --accent-blue-rgb: 59, 130, 246; 
+    }
+    body {
+        margin: 0; padding: 2rem;
+        font-family: system-ui, -apple-system, sans-serif;
+        background-color: var(--bg-deep); color: var(--text-main);
+        display: flex; flex-direction: column; align-items: center; gap: 2rem;
+    }
+    .console-frame {
+    width: 100%; 
+    max-width: 1100px;
+    display: grid; 
+    grid-template-columns: 320px 1fr; /* Sidebar is 320px, Canvas takes all remaining space */
+    gap: 2rem;
+    align-items: start; /* Keeps containers from vertically stretching awkwardly */
+}
+
+.control-panel {
+    grid-column: 1; /* FORCES the panel to stay strictly in the first column */
+    background: var(--bg-panel); 
+    border: 1px solid var(--border);
+    border-radius: 12px; 
+    padding: 1.5rem; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 1.25rem;
+}
+
+.canvas-container {
+    grid-column: 2;
+    background: var(--bg-panel); 
+    border: 1px solid var(--border);
+    border-radius: 12px; 
+    padding: 2.5rem; 
+    
+    /* CRUCIAL FIX: Force this box to act as a singular relative baseline anchor */
+    position: relative; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    /* Ensures nothing clips out if the window sizes down */
+    min-height: 620px; 
+    overflow: visible; 
+}
+
+
+
+    /* 🆕 NEW: The absolute perimeter bounding structure for your geometric zodiac ring */
+    .zodiac-surrounding-wheel {
+        position: absolute;
+        width: 480px;
+        height: 480px;
+        border: 2px dashed rgba(var(--accent-blue-rgb), 0.25);
+        border-radius: 50%;
+        pointer-events: none; /* Crucial: clicks pass through to planetary tokens/canvas below */
+        z-index: 2; /* Sits perfectly elevated over canvas tracks */
+        box-shadow: inset 0 0 25px rgba(var(--accent-blue-rgb), 0.03), 0 0 15px rgba(var(--accent-blue-rgb), 0.05);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* 🆕 NEW: Internal alignment crosshairs for the solar calibration grid matrix */
+    .zodiac-surrounding-wheel::before,
+    .zodiac-surrounding-wheel::after {
+        content: '';
+        position: absolute;
+        background: linear-gradient(90deg, transparent, rgba(var(--accent-blue-rgb), 0.15), transparent);
+    }
+    .zodiac-surrounding-wheel::before { width: 100%; height: 1px; }
+    .zodiac-surrounding-wheel::after { width: 1px; height: 100%; transform: rotate(90deg); }
+
+    /* 🆕 NEW: Explicit scale rules for your inner primary planet canvas layer */
+    .planetary-core-engine {
+        position: relative;
+        width: 400px;
+        height: 400px;
+        z-index: 1;
+    }
+
+    input, button {
+        width: 100%; box-sizing: border-box; padding: 0.6rem;
+        background: var(--bg-deep); color: var(--text-main);
+        border: 1px solid var(--border); border-radius: 6px; font-family: monospace;
+    }
+    button {
+        background: var(--accent-blue); font-weight: bold; cursor: pointer; border: none; font-size: 0.95rem; transition: filter 0.2s;
+    }
+    button:hover { filter: brightness(1.1); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 1rem; }
+    th, td { padding: 0.6rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--accent-blue); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
+    .tabular-data { font-variant-numeric: tabular-nums; font-family: monospace; color: #ffb700; }
+</style>
+
+</head>
+<body>
+
+    <header style="width: 100%; max-width: 1100px; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+        <h1 style="margin: 0; font-size: 1.75rem; font-weight: 900;">🏛️ Ecliptic Projection Engine</h1>
+        <p style="margin: 0.25rem 0 0 0; color: var(--text-muted); font-size: 0.9rem; font-weight: 500; text-transform: uppercase;">Megalithic Geometric Solar Calibration Core • Standalone Deployment</p>
+    </header>
+
+    <div class="console-frame">
+        <!-- Input Vector Control Room & Multi-Pantheon Console Matrix -->
+        <aside class="control-panel">
+            <h3 style="margin: 0; font-size: 0.9rem; color: var(--accent-blue); text-transform: uppercase;">📥 Civil Calendar Vectors</h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <label style="font-size: 0.75rem; font-weight: bold;">Calculation Date</label>
+                <input type="date" id="input-date" value="1966-06-09">
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                <label style="font-size: 0.75rem; font-weight: bold;">Clock Time (UTC/GMT)</label>
+                <input type="time" id="input-time" value="12:00">
+            </div>
+
+            <button id="compute-matrix-btn">⚡ Execute Orbit Projections</button>
+            <div id="engine-status" style="font-size: 0.75rem; font-family: monospace; color: var(--accent-green); text-align: center;">Engine Awaiting Ignition...</div>
+             
+            <!-- 🪐 THE PANTHEON MATRIX ANCHOR DECK -->
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+                <span style="font-size: 0.7rem; font-family: monospace; color: var(--accent-blue); font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">🪐 The Pantheon Matrix</span>
+                <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; font-family: monospace; font-size: 0.65rem; text-align: center;">
+                    <a href="./planets/sun.html" onclick="window.open(this.href, 'win_sun', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">SUN</a>
+                    <a href="./planets/moon.html" onclick="window.open(this.href, 'win_moon', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">MOO</a>
+                    <a href="./planets/mercury.html" onclick="window.open(this.href, 'win_mercury', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">MER</a>
+                    <a href="./planets/venus.html" onclick="window.open(this.href, 'win_venus', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">VEN</a>
+                    <a href="./planets/mars.html" onclick="window.open(this.href, 'win_mars', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">MAR</a>
+                    <a href="./planets/jupiter.html" onclick="window.open(this.href, 'win_jupiter', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">JUP</a>
+                    <a href="./planets/saturn.html" onclick="window.open(this.href, 'win_saturn', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">SAT</a>
+                    <a href="./planets/uranus.html" onclick="window.open(this.href, 'win_uranus', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">URA</a>
+                    <a href="./planets/neptune.html" onclick="window.open(this.href, 'win_neptune', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">NEP</a>
+                    <a href="./planets/pluto.html" onclick="window.open(this.href, 'win_pluto', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">PLU</a>
+                </div>
+            </div>
+
+            <!-- ♊ THE PERIMETER ZODIAC WHEEL ANCHOR DECK -->
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; border-top: 1px solid var(--border); padding-top: 1rem;">
+                <span style="font-size: 0.7rem; font-family: monospace; color: var(--accent-blue); font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">♊ The Perimeter Wheel</span>
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; font-family: monospace; font-size: 0.65rem; text-align: center;">
+                    <a href="./signs/aries.html" onclick="window.open(this.href, 'win_aries', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">ARI</a>
+                    <a href="./signs/taurus.html" onclick="window.open(this.href, 'win_taurus', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">TAU</a>
+                    <a href="./signs/gemini.html" onclick="window.open(this.href, 'win_gemini', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">GEM</a>
+				<a href="./signs/cancer.html" onclick="window.open(this.href, 'win_cancer', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">CAN</a>
+                    <a href="./signs/leo.html" onclick="window.open(this.href, 'win_leo', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">LEO</a>
+                    <a href="./signs/virgo.html" onclick="window.open(this.href, 'win_virgo', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">VIR</a>
+                    <a href="./signs/libra.html" onclick="window.open(this.href, 'win_libra', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">LIB</a>
+                    <a href="./signs/scorpio.html" onclick="window.open(this.href, 'win_scorpio', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">SCO</a>
+                    <a href="./signs/sagittarius.html" onclick="window.open(this.href, 'win_sagittarius', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">SAG</a>
+                    <a href="./signs/capricorn.html" onclick="window.open(this.href, 'win_capricorn', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">CAP</a>
+                    <a href="./signs/aquarius.html" onclick="window.open(this.href, 'win_aquarius', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">AQU</a>
+                    <a href="./signs/pisces.html" onclick="window.open(this.href, 'win_pisces', 'width=440,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'); return false;" style="background: var(--bg-deep); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem 0; text-decoration: none; font-weight: bold;">PIS</a>
+                </div>
+            </div>
+        </aside>
+
+       
+                    <main class="canvas-container">
+            
+            
+            
+            
+			        
+            <!-- STACKED WRAPPER: Centers both elements at the exact same coordinate anchor -->
+            <div style="position: relative; width: 500px; height: 500px; display: flex; align-items: center; justify-content: center;">
+                
+                <!-- LAYER 1: CALIBRATION CANVAS CORE -->
+                <canvas id="ecliptic-canvas" width="500" height="500" style="background: #04060a; border-radius: 50%; border: 2px solid var(--border); width: 500px; height: 500px; display: block; position: absolute; z-index: 1;"></canvas>
+                
+                <!-- LAYER 2: THE SURROUNDING ZODIAC RING OVERLAY -->
+                <!-- Sized to 540px so it hugs the canvas rim tightly without spilling outwards -->
+                <div class="zodiac-surrounding-wheel" style="position: absolute; width: 540px; height: 540px; border: 1px dashed rgba(59, 130, 246, 0.25); border-radius: 50%; pointer-events: none; z-index: 2; display: flex; align-items: center; justify-content: center;">
+                    
+                    <!-- Internal Crosshair Grid Alignment Overlay Lines -->
+                    <div style="position: absolute; width: 100%; height: 1px; background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.15), transparent);"></div>
+                    <div style="position: absolute; height: 100%; width: 1px; background: linear-gradient(180deg, transparent, rgba(59, 130, 246, 0.15), transparent);"></div>
+
+                    <!-- 12-Sign Positional Nodes (Tightly budgeted radial layout offsets) -->
+                    <div style="position: absolute; width: 100%; height: 100%; font-family: monospace; font-size: 0.9rem; color: var(--text-main); font-weight: bold;">
+                        <!-- Radius offset reduced to 282px to stay compact and close to the canvas line -->
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(0deg) translate(282px) rotate(0deg);">♈</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(30deg) translate(282px) rotate(-30deg);">♉</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(60deg) translate(282px) rotate(-60deg);">♊</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg) translate(282px) rotate(-90deg);">♋</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(120deg) translate(282px) rotate(-120deg);">♌</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(150deg) translate(282px) rotate(-150deg);">♍</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(180deg) translate(282px) rotate(-180deg);">♎</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(210deg) translate(282px) rotate(-210deg);">♏</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(240deg) translate(282px) rotate(-240deg);">♐</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(270deg) translate(282px) rotate(-270deg);">♑</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(300deg) translate(282px) rotate(-300deg);">♒</span>
+                        <span style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(330deg) translate(282px) rotate(-330deg);">♓</span>
+                    </div>
+                </div>
+
+            </div>
+            
+        </main>
+ 
+                
+            
+        </main>
+
+            
+        </main>
+
+            
+            <!-- 📥 DATA LEDGER EXPORT ZONE -->
+            <div style="width: 100%; display: flex; justify-content: flex-end; margin-bottom: 0.5rem;">
+                <button id="download-ledger-btn" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.75rem; background: var(--accent-green); border-radius: 6px; font-family: monospace; font-weight: bold; color: var(--bg-deep);">
+                    📥 Download Text Data Ledger
+                </button>
+            </div>
+			<button id="export-json-btn" style="background: var(--bg-deep); color: var(--accent-blue); border: 1px solid var(--accent-blue); margin-top: 0.5rem; padding: 0.4rem 0; width: 100%; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: bold; font-family: monospace;">💾 Export Data Matrix (JSON)</button>
+
+
+            <!-- 🪐 Primary Planetary Positions Ledger Container -->
+            <div style="width: 100%; overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Astronomical Node</th>
+                            <th>True Tropical Position</th>
+                            <th>Raw Longitude String</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ephemeris-ledger-body">
+                        <tr><td colspan="3" style="text-align: center; color: var(--text-muted); font-style: italic;">Awaiting calculation vector mappings...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 📊 MULTI-DIMENSIONAL TWIN-TIER ASPECT MATRIX DISPLAY BOX -->
+            <div style="width: 100%; margin-top: 1rem; border-top: 2px solid var(--border); padding-top: 1.5rem; overflow-x: auto;">
+                <h3 style="margin: 0 0 1rem 0; font-size: 0.9rem; color: var(--accent-blue); text-transform: uppercase; letter-spacing: 0.5px;">📊 Twin-Tier Harmonic Matrix</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Geometric Relationship Vector</th>
+                            <th>Angular Separation (Arc / Dec)</th>
+                            <th>Residual Precision Orb Deviation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="aspect-ledger-body">
+                        <tr><td colspan="3" style="text-align: center; color: var(--text-muted); font-style: italic; padding: 1rem;">Awaiting coordinate alignment scan...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <!-- 🚀 Sovereign Module Sandbox Execution Block -->
+    <script type="module">
+        import { SwissEphemeris, Planet } from './js/swisseph-browser.js';
+        import { calculateHarmonicAspects } from './js/aspects.js';
+        import { initializeCSVExporter } from './js/export.js';
+        import { initializeSystemClockBoot } from './js/clock.js';
+		import { exportChartToJSON } from './js/export-json.js';
+		import { generateEsotericReport } from './js/natal-report.js'; // 🆕 Import the external script clean
+
+
+        const statusNode = document.getElementById("engine-status");
+        const ledgerBody = document.getElementById("ephemeris-ledger-body");
+        const triggerBtn = document.getElementById("compute-matrix-btn");
+
+        let sweInstance = null;
+		let activePositionsCache = []; // <-- Add this line here
+		let activeAspectsCache = []; // <-- Add this tracking pointer line here
+
+        const CELESTIAL_BODIES = [
+            { id: Planet.Sun, name: "Sun", color: "#ffb700" },
+            { id: Planet.Moon, name: "Moon", color: "#e2e8f0" },
+            { id: Planet.Mercury, name: "Mercury", color: "#94a3b8" },
+            { id: Planet.Venus, name: "Venus", color: "#f472b6" },
+            { id: Planet.Mars, name: "Mars", color: "#ef4444" },
+            { id: Planet.Jupiter, name: "Jupiter", color: "#c084fc" },
+            { id: Planet.Saturn, name: "Saturn", color: "#fb923c" },
+            { id: 7, name: "Uranus", color: "#22d3ee" }, 
+            { id: 8, name: "Neptune", color: "#6366f1" }, 
+            { id: 9, name: "Pluto", color: "#a855f7" }
+        ];
+        // Asynchronously wake up the compiled library structure inside local memory
+        async function bootCelestialEngine() {
+            try {
+                statusNode.textContent = "Loading Ephemeris Matrix...";
+                statusNode.style.color = "var(--accent-blue)";
+                
+                sweInstance = new SwissEphemeris();
+                await sweInstance.init(); 
+                
+                statusNode.textContent = "WASM Core Active • Equinox Aligned";
+                statusNode.style.color = "var(--accent-green)";
+
+                // Fire the external automatic time boot addon seamlessly on initialisation
+                initializeSystemClockBoot(executeOrbitsProjection);
+            } catch (err) {
+                console.error("Initialization Fault Details:", err);
+                statusNode.textContent = "WASM Link Failed - Module Blocked";
+                statusNode.style.color = "#ef4444";
+            }
+        }
+
+        // Convert raw analytical values into clean, cascading base-60 degree data rows
+            function extractBase60Coordinates(rawLongitude) {
+            const totalDegrees = Math.floor(rawLongitude);
+            const fractionalDegrees = rawLongitude - totalDegrees;
+            
+            const totalMinutes = fractionalDegrees * 60;
+            const minutes = Math.floor(totalMinutes);
+            const fractionalMinutes = totalMinutes - minutes;
+            
+            const seconds = Math.round(fractionalMinutes * 60);
+
+            const signIndex = Math.floor(totalDegrees / 30);
+            const signDegrees = totalDegrees % 30;
+
+            const signsMatrix = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+
+            return {
+                signName: signsMatrix[signIndex],
+                degrees: signDegrees,
+                minutes: minutes,
+                seconds: seconds === 60 ? 59 : seconds
+            };
+        }
+
+            async function executeOrbitsProjection() {
+            if (!sweInstance) return;
+
+            const dateVal = document.getElementById("input-date").value;
+            const timeVal = document.getElementById("input-time").value;
+            if (!dateVal || !timeVal) return;
+
+            const [year, month, day] = dateVal.split("-").map(Number);
+            const [hours, minutes] = timeVal.split(":").map(Number);
+
+            const decimalHours = hours + (minutes / 60);
+            const julianDay = sweInstance.julianDay(year, month, day, decimalHours);
+
+            ledgerBody.innerHTML = "";
+            let computedPositions = [];
+
+            CELESTIAL_BODIES.forEach(body => {
+                const positionData = sweInstance.calculatePosition(julianDay, body.id);
+                
+                if (positionData && positionData.longitude !== undefined) {
+                    const geoCoords = extractBase60Coordinates(positionData.longitude);
+                    computedPositions.push({ body, raw: positionData.longitude, geo: geoCoords });
+
+                    ledgerBody.innerHTML += `
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 0.6rem; font-weight: bold; display: flex; align-items: center; gap: 0.5rem;">
+                                <span style="color:${body.color}">●</span> ${body.name}
+                            </td>
+                            <td class="tabular-data" style="padding: 0.6rem;">
+                                ${geoCoords.degrees}° ${geoCoords.signName} ${geoCoords.minutes}' ${geoCoords.seconds}"
+                            </td>
+                            <td style="padding: 0.6rem; font-family: monospace; font-size: 0.75rem; color: var(--text-muted);">
+                                ${positionData.longitude.toFixed(6)}° Absolute Ecliptic
+                            </td>
+                        </tr>
+                    `;
+                }
+            });
+            // 1. First, calculate the aspects and declare the variable
+// 1. Calculate the aspects
+const aspectLines = calculateHarmonicAspects(computedPositions);
+
+// 2. Store the data into global cache variables
+activePositionsCache = computedPositions;
+activeAspectsCache = aspectLines;
+
+// 💾 DROP DATA INTO THE BROWSER DATABASE FOR THE CARDS TO READ
+localStorage.setItem('natal_chart_positions', JSON.stringify(computedPositions));
+
+// 3. Render the visual graphics
+drawEclipticWheelMatrix(computedPositions, aspectLines);
+}
+
+            // ==========================================================================
+// 🪐 LINK THE TEXT LEDGER DOWNLOAD BUTTON (INTEGRATED INTERPRETATIONS CORE)
+// ==========================================================================
+const downloadLedgerBtn = document.getElementById("download-ledger-btn");
+if (downloadLedgerBtn) {
+    downloadLedgerBtn.onclick = async () => {
+        const dateVal = document.getElementById("input-date").value;
+        const timeVal = document.getElementById("input-time").value;
+        
+        let rawLedgerText = `==========================================================================\n`;
+        rawLedgerText += `🏛️ ECLIPTIC PROJECTION ENGINE - MEGALITHIC SOLAR CALIBRATION LEDGER LOG\n`;
+        rawLedgerText += `Generated: ${new Date().toUTCString()}\n`;
+        rawLedgerText += `==========================================================================\n\n`;
+        
+        rawLedgerText += `🪐 CELESTIAL POSITION TRACKS:\n`;
+        rawLedgerText += `--------------------------------------------------------------------------\n`;
+        
+        // Loops through your active module cache memory array
+        activePositionsCache.forEach(p => {
+            const planetLabel = p.body.name;
+            const customPositionStr = `${p.geo.degrees}° ${p.geo.signName} ${p.geo.minutes}' ${p.geo.seconds}"`;
+            rawLedgerText += `• ${planetLabel.padEnd(13)} | Position: ${customPositionStr.padEnd(30)} | Longitude: ${p.raw.toFixed(6)}° Absolute Ecliptic\n`;
+        });
+        
+        rawLedgerText += `\n\n📊 TWIN-TIER HARMONIC ASPECT MATRIX DETECTIONS:\n`;
+        rawLedgerText += `--------------------------------------------------------------------------\n`;
+        
+        activeAspectsCache.forEach(a => {
+            rawLedgerText += `• ${a.summary || a}\n`;
+        });
+
+        let hermeticDatabase = null;
+
+        // Fetch your local database file
+        try {
+            const response = await fetch('./data/data.json');
+            if (!response.ok) throw new Error(`HTTP Error Status: ${response.status}`);
+            hermeticDatabase = await response.json();
+        } catch (error) {
+            console.error("Database connection failed. Exporting raw ledger matrix only.", error);
+        }
+
+        let finalizedReport = rawLedgerText;
+
+        if (hermeticDatabase && activePositionsCache.length > 0) {
+            finalizedReport += `\n==========================================================================\n`;
+            finalizedReport += `📜 HERMETIC CALIBRATION TEXTS // LIBER 777 & BOOK OF THOTH\n`;
+            finalizedReport += `==========================================================================\n`;
+
+            const signMappingMatrix = {
+                "Aries": "ari", "Taurus": "tau", "Gemini": "gem", "Cancer": "can",
+                "Leo": "leo", "Virgo": "vir", "Libra": "lib", "Scorpio": "sco",
+                "Sagittarius": "sag", "Capricorn": "cap", "Aquarius": "aqu", "Pisces": "pis"
+            };
+
+            activePositionsCache.forEach(p => {
+                const nativePlanetName = p.body.name; 
+                const jsonPlanetKey = nativePlanetName.toLowerCase().trim(); 
+                
+                const activeSignName = p.geo.signName; 
+                const targetSignKey = signMappingMatrix[activeSignName]; 
+                
+                const formattedCoordinate = `${p.geo.degrees}° ${activeSignName} ${p.geo.minutes}' ${p.geo.seconds}"`;
+                const textPayload = hermeticDatabase[jsonPlanetKey];
+
+                if (textPayload && targetSignKey && textPayload[targetSignKey]) {
+                    finalizedReport += `\n--------------------------------------------------------------------------\n`;
+                    finalizedReport += `${textPayload.name}\n`;
+                    finalizedReport += `Calculated Position Alignment: ${formattedCoordinate}\n`;
+                    finalizedReport += `--------------------------------------------------------------------------\n`;
+                    finalizedReport += `${textPayload[targetSignKey]}\n`;
+                }
+            });
+
+            finalizedReport += `\n==========================================================================\n`;
+            finalizedReport += `END OF LOG ASSET // MONUMENT STANDALONE BLUEPRINT DEPLOYMENT\n`;
+            finalizedReport += `==========================================================================`;
+        }
+
+        // Fire text document download to drive
+        const documentBlob = new Blob([finalizedReport], { type: 'text/plain;charset=utf-8' });
+        const temporaryAnchor = document.createElement('a');
+        const fileDate = dateVal || "chart";
+        temporaryAnchor.download = `ecliptic_natal_ledger_${fileDate}.txt`;
+        temporaryAnchor.href = URL.createObjectURL(documentBlob);
+        temporaryAnchor.click();
+        URL.revokeObjectURL(temporaryAnchor.href);
+    };
+}
+
+        function drawEclipticWheelMatrix(positions, aspectLines = []) {
+            const canvas = document.getElementById("ecliptic-canvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const radius = canvas.width / 2;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const signsMatrix = ["ARI", "TAU", "GEM", "CAN", "LEO", "VIR", "LIB", "SCO", "SAG", "CAP", "AQU", "PIS"];
+
+            // 1. DRAW INNER BOUNDING RINGS (The Masonry Frames)
+            ctx.strokeStyle = "var(--border)";
+            ctx.lineWidth = 1.5;
+            
+            ctx.beginPath(); ctx.arc(radius, radius, radius - 2, 0, 2 * Math.PI); ctx.stroke();   
+            ctx.beginPath(); ctx.arc(radius, radius, radius - 25, 0, 2 * Math.PI); ctx.stroke();  
+            ctx.beginPath(); ctx.arc(radius, radius, radius - 55, 0, 2 * Math.PI); ctx.stroke();  
+
+            // 2. DRAW THE 12 GEOMETRIC SECTOR DIVIDERS & TEXT LABELS
+            for (let s = 0; s < 12; s++) {
+                const startAngle = (-Math.PI / 2) - (s * 30) * (Math.PI / 180);
+
+                ctx.strokeStyle = "rgba(30, 41, 59, 0.6)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(radius + (radius - 55) * Math.cos(startAngle), radius + (radius - 55) * Math.sin(startAngle));
+                ctx.lineTo(radius * Math.cos(startAngle) + radius, radius * Math.sin(startAngle) + radius);
+                ctx.stroke();
+
+                const midAngle = startAngle - (15 * Math.PI / 180);
+                const textX = radius + (radius - 13) * Math.cos(midAngle);
+                const textY = radius + (radius - 13) * Math.sin(midAngle);
+
+                ctx.font = "bold 9px monospace";
+                ctx.fillStyle = s === 2 || s === 10 ? "var(--accent-blue)" : "var(--text-muted)";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(signsMatrix[s], textX, textY);
+            }
+
+            // 3. DRAW THE GEOMETRIC ASPECT VECTORS (Layered behind the nodes)
+            aspectLines.forEach(line => {
+                const angleFrom = (-Math.PI / 2) - (line.from * (Math.PI / 180));
+                const angleTo = (-Math.PI / 2) - (line.to * (Math.PI / 180));
+
+                ctx.beginPath();
+                ctx.moveTo(radius + (radius - 55) * Math.cos(angleFrom), radius + (radius - 55) * Math.sin(angleFrom));
+                ctx.lineTo(radius + (radius - 55) * Math.cos(angleTo), radius + (radius - 55) * Math.sin(angleTo));
+                ctx.strokeStyle = line.color;
+                ctx.lineWidth = line.type === "Opposition" || line.type === "Square" ? 1.5 : 1;
+                ctx.stroke();
+            });
+
+            // 4. PROJECT PLANETARY COORDINATES AS SOLID INTERIOR NODES
+            positions.forEach(item => {
+                const radialAngle = (-Math.PI / 2) - (item.raw * (Math.PI / 180));
+                const nodeX = radius + (radius - 55) * Math.cos(radialAngle);
+                const nodeY = radius + (radius - 55) * Math.sin(radialAngle);
+
+                ctx.beginPath(); ctx.arc(nodeX, nodeY, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = item.body.color; ctx.fill();
+                ctx.strokeStyle = "var(--bg-panel)"; ctx.lineWidth = 1.5; ctx.stroke();
+
+                const textX = radius + (radius - 42) * Math.cos(radialAngle);
+                const textY = radius + (radius - 42) * Math.sin(radialAngle);
+                ctx.font = "bold 9px monospace";
+                ctx.fillStyle = "var(--text-main)";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(item.body.name.toUpperCase().substring(0, 3), textX, textY);
+            });
+        }
+
+      
+
+        // Link the JSON export button matrix
+        const exportJsonBtn = document.getElementById("export-json-btn");
+        if (exportJsonBtn) {
+            exportJsonBtn.onclick = () => {
+                const dateVal = document.getElementById("input-date").value;
+                const timeVal = document.getElementById("input-time").value;
+                exportChartToJSON(activePositionsCache, activeAspectsCache, dateVal, timeVal);
+            };
+        }
+
+        initializeCSVExporter();
+        bootCelestialEngine();
+    </script>
+</body>
+</html>
